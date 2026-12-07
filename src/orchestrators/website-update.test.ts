@@ -53,12 +53,13 @@ describe("updateWebsite", () => {
     );
     expect(firstArgs).toEqual(secondArgs);
     expect(firstArgs).toContain("Course A");
-    expect(firstArgs[firstArgs.indexOf("--content") + 1]).toContain(
-      "Course intro",
-    );
-    expect(firstArgs[firstArgs.indexOf("--content") + 1]).toContain(
-      "Teacher A",
-    );
+    const content = firstArgs[firstArgs.indexOf("--content") + 1]!;
+    expect(content).toContain("Course intro");
+    expect(content).toContain("Teacher A");
+    expect(content).not.toContain("Course A");
+    expect(content).not.toContain("報名連結");
+    expect(content).not.toContain("https://forms.example/course-a");
+    expect(content).toMatch(/^課程簡介：/);
     expect(firstArgs).toContain("2026-09-15");
     expect(firstArgs).toContain("https://forms.example/course-a");
     expect(firstArgs[1]).toMatch(

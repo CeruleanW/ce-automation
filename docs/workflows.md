@@ -105,7 +105,7 @@ After Op 2 writes the registration form link back to Airtable. Ensures the websi
 
 1. CE admin runs `ce website:update --id <recordId>` after publishing the registration form.
 2. ce-automation fetches the Airtable record and syncs its ready course through `supabase:course:sync-airtable --id <recordId>`.
-3. It upserts a website news row through `supabase:news:upsert`, mapping the course title, rendered announcement content, `start-date`, and registration link to the website's `news` table. A stable UUID derived from the Airtable record ID ensures repeat runs update the same news row.
+3. It upserts a website news row through `supabase:news:upsert`, mapping the course title to the news title, a separately rendered content body (without the duplicate title or registration link) to content, `start-date` to date, and registration link to `form_link`. A stable UUID derived from the Airtable record ID ensures repeat runs update the same news row.
 4. api-integrator finds or creates the course's year/term and inserts or updates the course by `(term_id, title)`. The website reads both courses and news directly from Supabase; no separate deploy is needed.
 
 ### Status

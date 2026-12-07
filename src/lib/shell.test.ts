@@ -119,6 +119,26 @@ describe("runApiIntegrator", () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it("parses the complete JSON result when logs follow it", async () => {
+    const news = {
+      id: "news-123",
+      title: "Course A",
+      content: "Course content",
+      metadata: { source: "airtable" },
+    };
+    spawnMock.mockReturnValue(
+      makeFakeChild({
+        stdout: [
+          `${JSON.stringify(news)}\n2026-12-07T01:55:11.851Z - Upgrade available!\n`,
+        ],
+        exitCode: 0,
+      }),
+    );
+
+    const result = await runApiIntegrator("supabase:news:upsert");
+    expect(result).toEqual(news);
+  });
+
   it("throws ApiIntegratorError on non-zero exit", async () => {
     spawnMock.mockReturnValue(
       makeFakeChild({

@@ -61,29 +61,51 @@ export async function runApiIntegrator(
 }
 
 function parseStdout(cmd: string, stdout: string): unknown {
-  // Collect every position where a JSON document could start.
-  const positions: number[] = [];
+  let result: unknown;
+  let resultEnd = -1;
+
   for (let i = 0; i < stdout.length; i++) {
-    const ch = stdout[i];
-    if (ch === "{" || ch === "[") {
-      positions.push(i);
+    const opening = stdout[i];
+    if (opening !== "{" && opening !== "[") continue;
+
+    const stack: string[] = [opening === "{" ? "}" : "]"];
+    let inString = false;
+    let escaped = false;
+
+    for (let end = i + 1; end < stdout.length; end++) {
+      const ch = stdout[end]!;
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{" || ch === "[") {
+        stack.push(ch === "{" ? "}" : "]");
+      } else if (ch === "}" || ch === "]") {
+        if (stack.pop() !== ch) break;
+        if (stack.length === 0) {
+          try {
+            const parsed = JSON.parse(stdout.slice(i, end + 1)) as unknown;
+            // Prefer the candidate that extends furthest into stdout. This
+            // selects the complete result over nested JSON values or earlier
+            // debug objects, while tolerating trailing log messages.
+            if (end > resultEnd) {
+              result = parsed;
+              resultEnd = end;
+            }
+          } catch {
+            // This candidate may be a non-JSON debug object; keep searching.
+          }
+          break;
+        }
+      }
     }
   }
 
-  // Try parsing from each candidate, last to first. api-integrator's CLI may
-  // emit debug output (e.g. a Composio connection object printed via
-  // console.log) before the actual JSON.stringify(result) payload; the real
-  // result is typically the last valid JSON document in stdout.
-  for (let i = positions.length - 1; i >= 0; i--) {
-    const start = positions[i];
-    if (start === undefined) continue;
-    const trimmed = stdout.slice(start).trimEnd();
-    try {
-      return JSON.parse(trimmed) as unknown;
-    } catch {
-      continue;
-    }
-  }
-
+  if (resultEnd >= 0) return result;
   throw new ApiIntegratorParseError(cmd, stdout.slice(-2048));
 }

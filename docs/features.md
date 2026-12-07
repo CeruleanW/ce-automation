@@ -141,7 +141,7 @@ Op 3.
 - **Args**: `--id <recordId>` (required)
 - **Delegates to**: `supabase:course:sync-airtable --id <recordId>`.
 - **Returns**: `{ recordId, course, news }`; course includes `{ action, airtableRecordId, term, course }`, and news is the upserted website news row.
-- **Status**: implemented. Syncs a ready Airtable course and upserts its website news. News content uses the email announcement template; its date comes from Airtable `start-date` and must be `YYYY-MM-DD`.
+- **Status**: implemented. Syncs a ready Airtable course and upserts its website news. News content has its own renderer, excludes the separate course title and registration link, and uses Airtable `start-date` (`YYYY-MM-DD`) for its date.
 
 ## Group: `promote`
 

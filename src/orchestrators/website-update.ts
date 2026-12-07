@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import type { RunnerConfig } from "../lib/shell.ts";
-import { renderEmailDraft } from "./email-create.ts";
 
 interface WebsiteCourseRecord {
   id: string;
@@ -57,6 +56,36 @@ function requireNewsDate(value: string | undefined, recordId: string): string {
   return value;
 }
 
+function renderNewsLine(label: string, value: string | undefined): string | null {
+  if (!value?.trim()) return null;
+  return `${label}：${value.trim()}`;
+}
+
+function renderNewsContent(fields: WebsiteCourseRecord["fields"]): string {
+  const description =
+    fields["short-description-for-news-or-poster"]?.trim() ||
+    fields["long-description"]?.trim() ||
+    "";
+  const lines: (string | null)[] = [
+    "課程簡介：",
+    description,
+    "",
+    renderNewsLine("對象", fields["target-audience"]),
+    renderNewsLine("日期", fields.schedule),
+    renderNewsLine("時間", fields.time),
+    renderNewsLine("地點", fields.location),
+    renderNewsLine("導師", fields.teacher),
+    "",
+    fields.note?.trim() || null,
+  ];
+
+  return lines
+    .filter((line): line is string => line !== null)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export async function updateWebsite(
   recordId: string,
   config: Pick<RunnerConfig, "runApiIntegrator">,
@@ -77,7 +106,7 @@ export async function updateWebsite(
   }
 
   const date = requireNewsDate(rawRecord.fields["start-date"], recordId);
-  const draft = renderEmailDraft(recordId, rawRecord.fields);
+  const content = renderNewsContent(rawRecord.fields);
   const course = await config.runApiIntegrator(
     "supabase:course:sync-airtable",
     ["--id", recordId],
@@ -88,7 +117,7 @@ export async function updateWebsite(
     "--title",
     rawRecord.fields.title,
     "--content",
-    draft.body,
+    content,
     "--date",
     date,
     ...(rawRecord.fields["form-link"]?.trim()
